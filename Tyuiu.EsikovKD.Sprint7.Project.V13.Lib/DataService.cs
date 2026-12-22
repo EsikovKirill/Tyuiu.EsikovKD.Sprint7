@@ -108,6 +108,92 @@ namespace Tyuiu.EsikovKD.Sprint7.Project.V13.Lib
             return builder.ToString();
         }
 
+        // Проверка страны перед сохранением. Возвращает текст ошибки или null, если всё хорошо
+        public string? Validate(Country country)
+        {
+            if (string.IsNullOrWhiteSpace(country.Name))
+            {
+                return "Укажите название страны.";
+            }
+            if (string.IsNullOrWhiteSpace(country.Capital))
+            {
+                return "Укажите столицу.";
+            }
+            if (country.Area <= 0)
+            {
+                return "Площадь территории должна быть больше нуля.";
+            }
+            if (country.Population < 0)
+            {
+                return "Население не может быть отрицательным.";
+            }
+            return null;
+        }
+
+        // Поиск по названию, столице, национальности и примечанию (без учёта регистра)
+        public List<Country> Search(IEnumerable<Country> source, string query)
+        {
+            if (string.IsNullOrWhiteSpace(query))
+            {
+                return source.ToList();
+            }
+            string text = query.Trim();
+            return source.Where(c =>
+                Contains(c.Name, text) ||
+                Contains(c.Capital, text) ||
+                Contains(c.Nationality, text) ||
+                Contains(c.Note, text)).ToList();
+        }
+
+        // Фильтр "развитые / развивающиеся / все" (null - показать все)
+        public List<Country> FilterByDeveloped(IEnumerable<Country> source, bool? developed)
+        {
+            if (developed == null)
+            {
+                return source.ToList();
+            }
+            return source.Where(c => c.IsDeveloped == developed.Value).ToList();
+        }
+
+        // Оставляем страны с населением не меньше заданного
+        public List<Country> FilterByMinPopulation(IEnumerable<Country> source, long minPopulation)
+        {
+            return source.Where(c => c.Population >= minPopulation).ToList();
+        }
+
+        // Сортировка по выбранному полю (ascending - по возрастанию или по убыванию)
+        public List<Country> Sort(IEnumerable<Country> source, CountrySortField field, bool ascending)
+        {
+            StringComparer comparer = StringComparer.CurrentCultureIgnoreCase;
+            IEnumerable<Country> sorted;
+
+            switch (field)
+            {
+                case CountrySortField.Capital:
+                    sorted = ascending ? source.OrderBy(c => c.Capital, comparer) : source.OrderByDescending(c => c.Capital, comparer);
+                    break;
+                case CountrySortField.Area:
+                    sorted = ascending ? source.OrderBy(c => c.Area) : source.OrderByDescending(c => c.Area);
+                    break;
+                case CountrySortField.Population:
+                    sorted = ascending ? source.OrderBy(c => c.Population) : source.OrderByDescending(c => c.Population);
+                    break;
+                case CountrySortField.Nationality:
+                    sorted = ascending ? source.OrderBy(c => c.Nationality, comparer) : source.OrderByDescending(c => c.Nationality, comparer);
+                    break;
+                default:
+                    sorted = ascending ? source.OrderBy(c => c.Name, comparer) : source.OrderByDescending(c => c.Name, comparer);
+                    break;
+            }
+            return sorted.ToList();
+        }
+
+        // Содержится ли текст в строке (без учёта регистра)
+        private static bool Contains(string source, string text)
+        {
+            return source.Contains(text, StringComparison.CurrentCultureIgnoreCase);
+        }
+
         // Экранируем поле для CSV: если внутри есть разделитель, кавычки или перенос строки - берём в кавычки
         private static string Escape(string value)
         {
