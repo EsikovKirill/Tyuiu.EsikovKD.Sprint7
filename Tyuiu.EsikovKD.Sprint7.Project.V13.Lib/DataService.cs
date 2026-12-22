@@ -188,6 +188,73 @@ namespace Tyuiu.EsikovKD.Sprint7.Project.V13.Lib
             return sorted.ToList();
         }
 
+        // Достаём из списка стран все значения нужного числового поля
+        public double[] GetValues(IEnumerable<Country> source, NumericField field)
+        {
+            if (field == NumericField.Area)
+            {
+                return source.Select(c => c.Area).ToArray();
+            }
+            return source.Select(c => (double)c.Population).ToArray();
+        }
+
+        // Считаем статистику (кол-во, сумма, среднее, минимум, максимум)
+        public CountryStatistics CalculateStatistics(IEnumerable<Country> source, NumericField field)
+        {
+            double[] values = GetValues(source, field);
+            CountryStatistics statistics = new CountryStatistics();
+            // Если список пустой - возвращаем нули
+            if (values.Length == 0)
+            {
+                return statistics;
+            }
+            statistics.Count = values.Length;
+            statistics.Sum = values.Sum();
+            statistics.Average = statistics.Sum / values.Length;
+            statistics.Min = values.Min();
+            statistics.Max = values.Max();
+            return statistics;
+        }
+
+        // Строим гистограмму: разбиваем диапазон значений на binsCount интервалов
+        public List<HistogramBin> BuildHistogram(IEnumerable<double> values, int binsCount)
+        {
+            double[] data = values.ToArray();
+            List<HistogramBin> bins = new List<HistogramBin>();
+            if (data.Length == 0 || binsCount < 1)
+            {
+                return bins;
+            }
+
+            double min = data.Min();
+            double max = data.Max();
+
+            // Если все значения одинаковые, получается один столбик
+            if (min == max)
+            {
+                bins.Add(new HistogramBin { From = min, To = max, Count = data.Length });
+                return bins;
+            }
+
+            // Ширина одного интервала
+            double width = (max - min) / binsCount;
+            for (int i = 0; i < binsCount; i++)
+            {
+                bins.Add(new HistogramBin { From = min + i * width, To = min + (i + 1) * width, Count = 0 });
+            }
+            // Раскладываем значения по интервалам
+            foreach (double value in data)
+            {
+                int index = (int)((value - min) / width);
+                if (index >= binsCount)
+                {
+                    index = binsCount - 1; // максимальное значение кладём в последний столбик
+                }
+                bins[index].Count++;
+            }
+            return bins;
+        }
+
         // Содержится ли текст в строке (без учёта регистра)
         private static bool Contains(string source, string text)
         {
